@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨韵 · 书法模拟器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside class="panel">
+    <header class="brand">
+      <div class="brand-mark">墨</div>
+      <div>
+        <h1>墨韵</h1>
+        <p>篆隶楷行草 · 名家风格 · 逐笔演示</p>
+      </div>
+    </header>
+    <div class="status" id="status">正在检查 Claude Code 登录状态…</div>
+
+    <section class="card">
+      <label class="card-title" for="text">书写内容</label>
+      <textarea id="text" rows="3" placeholder="输入汉字，换行分列">永和九年</textarea>
+      <p class="note">换行另起一列，空格留空格。Ctrl + Enter 直接挥毫。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">书体</div>
+      <div class="segmented" id="scripts"></div>
+      <p class="note" id="scriptIntro"></p>
+      <label class="card-title sub" for="style">书家 / 风格</label>
+      <div class="select-wrap"><select id="style"></select></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">排版与笔墨</div>
+      <div class="row">
+        <span class="row-label">排列</span>
+        <div class="segmented small">
+          <label><input type="radio" name="layout" value="vertical" checked><span>竖排右起</span></label>
+          <label><input type="radio" name="layout" value="horizontal"><span>横排</span></label>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">每列字数</span>
+        <input type="number" id="perLine" min="1" max="20" value="4" class="num">
+        <span class="row-label right">格子</span>
+        <input type="number" id="cellSize" min="100" max="400" step="10" value="220" class="num">
+        <span class="unit">px</span>
+      </div>
+      <div class="row">
+        <span class="row-label">米字格</span>
+        <label class="switch"><input type="checkbox" id="showGrid" checked><i></i></label>
+        <span class="row-label right">笔顺编号</span>
+        <label class="switch"><input type="checkbox" id="showNumbers"><i></i></label>
+      </div>
+      <div class="slider">
+        <div class="slider-head"><span>书写速度</span><b id="speedLabel">1.0×</b></div>
+        <input type="range" id="speed" min="0.25" max="4" step="0.05" value="1">
+      </div>
+      <div class="slider">
+        <div class="slider-head"><span>笔锋粗细</span><b id="brushLabel">1.0×</b></div>
+        <input type="range" id="brush" min="0.5" max="1.6" step="0.05" value="1">
+      </div>
+    </section>
+
+    <details class="card advanced">
+      <summary class="card-title">生成设置</summary>
+      <div class="row">
+        <span class="row-label">模型</span>
+        <div class="select-wrap grow"><select id="model">
+          <option value="opus">opus · 字形更准</option>
+          <option value="sonnet">sonnet</option>
+        </select></div>
+      </div>
+      <div class="row">
+        <span class="row-label">速度</span>
+        <div class="select-wrap grow"><select id="effort">
+          <option value="medium" selected>均衡（推荐）</option>
+          <option value="low">快 · 20–40 秒/字</option>
+          <option value="high">精细 · 1–2 分钟/字</option>
+        </select></div>
+      </div>
+      <div class="row">
+        <span class="row-label">二次精修</span>
+        <label class="switch"><input type="checkbox" id="refine"><i></i></label>
+        <span class="row-label right">忽略缓存</span>
+        <label class="switch"><input type="checkbox" id="fresh"><i></i></label>
+      </div>
+      <p class="note">精修：把首稿点阵交回 Claude 自检修正，耗时约翻倍。忽略缓存：重新生成，得到另一种写法。</p>
+    </details>
+
+    <button id="write" class="primary">挥 毫</button>
+    <p class="note footer">字形由本机 Claude Code 订阅生成：4 字并行，模型每写出一笔画布就跟着写一笔；生成过的字走本地缓存即时书写。</p>
+  </aside>
+
+  <main>
+    <div class="paper-wrap">
+      <div class="paper" id="paper">
+        <canvas id="grid"></canvas>
+        <canvas id="ink"></canvas>
+        <canvas id="overlay"></canvas>
+        <div class="empty" id="empty">输入文字，选择书体与书家，点击「挥毫」</div>
+        <div class="seal" id="seal">墨韵</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="controls">
+        <button id="playpause" disabled title="空格">暂停</button>
+        <button id="step" disabled title="→">下一笔</button>
+        <button id="replay" disabled title="R">重播</button>
+      </div>
+      <input type="range" id="scrub" min="0" max="1000" value="0" step="1">
+      <span class="time" id="timeLabel">0.0 / 0.0 s</span>
+      <button id="export" disabled class="ghost">导出 PNG</button>
+    </div>
+
+    <section class="info" id="info">
+      <div class="big" id="infoChar">墨<small>当前字</small></div>
+      <div class="info-body">
+        <h3 id="infoTitle">书法讲解</h3>
+        <p class="now" id="infoNow">选择书体与风格后开始书写，这里会逐笔显示运笔要领。</p>
+        <p class="notes" id="infoNotes"></p>
+        <ul class="strokes" id="infoStrokes"></ul>
+        <p class="meta" id="infoMeta"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="brush.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
