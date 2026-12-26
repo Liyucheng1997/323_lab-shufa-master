@@ -4,7 +4,7 @@
     {
       "name": "calligraphy",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js"],
+      "runtimeArgs": ["tools/serve.mjs"],
       "port": 3323
     }
   ]

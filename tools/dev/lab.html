@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#f6f1e5"><canvas id="c"></canvas><script type="module">
+import * as F from '/js/fonts.js'; import {getGlyph} from '/js/glyphs.js'; import {Ink} from '/js/ink.js'; import {STYLES} from '/js/catalog.js'; import {strokeName} from '/js/analyze.js';
+const q=new URLSearchParams(location.search), text=q.get('t')||'永和九年岁在书', C=+(q.get('s')||150), frac=+(q.get('f')||1), dbg=q.get('d')==='1', only=q.get('only');
+await F.loadIndex(); const ink=new Ink(); const L=STYLES.filter(s=>!only||only.split(',').includes(s.id)); const cs=[...text];
+const c=document.getElementById('c'); c.width=C*cs.length; c.height=C*L.length; const x=c.getContext('2d'); const info=[]; const T0=performance.now();
+for(const [r,s] of L.entries()){ const conv=F.convert(text,s.form); await Promise.all(conv.map(async(ch,i)=>{ const res=F.resolve(s.id,ch,cs[i]); if(!res) return; try{ const g=await getGlyph(s.id,res);
+ const im=ink.render(g,C,{now:frac>=1?1e3:g.duration*frac,seed:i*3+r,...s.render,ink:[24,21,20],load:[1-(i%5)*.17,.85-(i%5)*.17],debug:dbg});
+ x.drawImage(im,i*C,r*C); info.push([s.id,ch,res.font,g.mode,g.strokes.length,g.medians?.length,+g.duration.toFixed(2)].join(' ')); }catch(e){info.push('ERR '+s.id+ch+e.message)} })); }
+window.info=info; window.ms=performance.now()-T0; window.names=async ch=>(await F.medians(ch)).map(strokeName).join(' '); window.done=1;
+</script>

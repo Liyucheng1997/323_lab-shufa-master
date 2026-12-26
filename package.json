@@ -1,16 +1,10 @@
 {
-  "name": "calligraphy-simulator",
-  "version": "1.0.0",
-  "description": "中国书法模拟器：用本地 Claude Code 订阅生成毛笔书写轨迹，并逐笔动画还原书写过程",
+  "name": "moyun-calligraphy",
+  "version": "2.0.0",
+  "description": "墨韵：在浏览器里看毛笔把字一笔一笔写出来，Claude 做书家",
   "private": true,
-  "type": "commonjs",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
-  },
-  "engines": {
-    "node": ">=18"
-  },
+  "type": "module",
+  "scripts": { "start": "node tools/serve.mjs" },
+  "engines": { "node": ">=18" },
   "license": "MIT"
 }

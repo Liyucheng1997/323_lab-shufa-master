@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>墨韵 · 看毛笔把字写出来</title>
+<meta name="description" content="输入一句话或一个意境，Claude 立意布局，毛笔在宣纸上一笔一笔写给你看。篆隶楷行草十种书体，可临帖点评。">
+<meta property="og:title" content="墨韵 · 看毛笔把字写出来">
+<meta property="og:description" content="Claude 做书家，毛笔在宣纸上一笔一笔写给你看。">
+<meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/app.js">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="icon.svg#m"/></svg><b>墨韵</b></div>
+  <nav class="seg" id="tabs" role="tablist">
+    <button role="tab" data-tab="write" aria-selected="true">挥毫</button>
+    <button role="tab" data-tab="copy" aria-selected="false">临帖</button>
+  </nav>
+  <button class="keybtn" id="keyBtn"><i class="dot"></i><span id="keyText">填入 Claude API</span></button>
+</header>
+
+<main class="app" id="app" data-tab="write">
+  <section class="stage">
+    <div class="easel" id="easel"><canvas id="work" aria-label="书法作品"></canvas><div class="think" id="think" hidden><i></i><span>凝神构思…</span></div></div>
+    <div class="easel" id="desk"><canvas id="copy" aria-label="临帖格"></canvas></div>
+
+    <div class="caption" id="caption" aria-live="polite"><b id="capChar"></b><div><p id="capNote"></p><small id="capMeta"></small></div></div>
+
+    <div class="bar" id="bar">
+      <button class="ib main" id="play" aria-label="暂停"></button>
+      <button class="ib" id="step" aria-label="下一笔" title="下一笔（→）"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg></button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="书写进度">
+      <button class="tx" id="speed" title="书写速度" aria-label="书写速度">1×</button>
+      <button class="ib" id="sound" aria-pressed="false" aria-label="笔声" title="笔锋擦纸声"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button>
+      <button class="ib" id="full" aria-label="全屏观赏" title="全屏观赏（F）"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="ib" id="saveBtn" aria-label="保存与分享" title="保存与分享" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8L12 3.5 16.5 8M5 13v6.5h14V13"/></svg></button>
+      <div class="menu" id="saveMenu" role="menu" hidden>
+        <button role="menuitem" data-save="png">保存高清图片</button>
+        <button role="menuitem" data-save="video">录制书写视频</button>
+        <button role="menuitem" data-save="link">复制作品链接</button>
+      </div>
+    </div>
+
+    <div class="bar" id="copyBar">
+      <button class="tx" id="demo">看范写</button>
+      <button class="tx" id="undo">退一笔</button>
+      <button class="tx" id="clear">重写</button>
+      <span class="grow"></span>
+      <label class="check"><input type="checkbox" id="ghost" checked><span>描红</span></label>
+    </div>
+  </section>
+
+  <aside class="panel" id="writePanel">
+    <div class="card">
+      <div class="seg wide" id="mode" role="radiogroup" aria-label="怎么写">
+        <button role="radio" data-mode="theme" aria-checked="false">说个意境</button>
+        <button role="radio" data-mode="exact" aria-checked="true">写这句话</button>
+      </div>
+      <textarea id="text" rows="2" maxlength="240" aria-label="内容"></textarea>
+      <input id="mood" type="text" maxlength="60" placeholder="笔意（可不填）：醉后，悲而壮" aria-label="笔意">
+      <button class="primary" id="go">挥毫</button>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <div class="card">
+      <h2>书体</h2>
+      <div class="styles" id="styles" role="radiogroup" aria-label="书体"></div>
+      <p class="hint" id="styleAbout"></p>
+      <button class="link" id="fontBtn">用自己的字库文件</button><input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+    </div>
+
+    <div class="card">
+      <h2>纸与幅式</h2>
+      <div class="papers" id="papers" role="radiogroup" aria-label="纸"></div>
+      <div class="chips" id="formats" role="radiogroup" aria-label="幅式"></div>
+      <div class="two">
+        <label>落款<input id="sign" type="text" maxlength="16"></label>
+        <label>印文<input id="seal" type="text" maxlength="4"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>笔墨<button class="link" id="resetInk" hidden>复原</button></h2>
+      <label class="sl"><span>粗细</span><input type="range" data-ink="weight" min="-1" max="1" step=".05" value="0"></label>
+      <label class="sl"><span>枯润</span><input type="range" data-ink="dry" min="-1" max="1" step=".05" value="0"></label>
+      <label class="sl"><span>浓淡</span><input type="range" data-ink="tone" min="-1" max="1" step=".05" value="0"></label>
+      <label class="sl"><span>洇墨</span><input type="range" data-ink="wet" min="-1" max="1" step=".05" value="0"></label>
+    </div>
+
+    <div class="card">
+      <h2>看看 Claude 写过的</h2>
+      <div class="demos" id="demos"></div>
+    </div>
+  </aside>
+
+  <aside class="panel" id="copyPanel">
+    <div class="card">
+      <h2>临哪个字</h2>
+      <input id="copyText" type="text" maxlength="40" value="永和九年岁在癸丑" aria-label="要临的字">
+      <div class="chars" id="copyChars"></div>
+      <div class="chips" id="copyStyles" role="radiogroup" aria-label="范字书体"></div>
+    </div>
+    <div class="card">
+      <h2>笔顺</h2>
+      <ol class="order" id="order"></ol>
+    </div>
+    <div class="card">
+      <h2>点评</h2>
+      <div class="score" id="score"><p class="hint">照着红色的引导一笔一笔写，写完这里会有分数。</p></div>
+      <button class="primary" id="ask" disabled>请 Claude 点评</button>
+      <div class="critic" id="critic" aria-live="polite"></div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="keyDlg" aria-labelledby="keyTitle">
+  <form method="dialog">
+    <h3 id="keyTitle">填入 Claude API 密钥</h3>
+    <p>有了它，Claude Opus 5.6 会为你立意、选体、安排每个字的轻重枯润，也能点评你的临帖。写一幅大约花 0.04 美元。</p>
+    <input id="keyInput" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="API 密钥">
+    <label class="check"><input type="checkbox" id="keyKeep"><span>在这台设备上记住</span></label>
+    <p class="hint">密钥只存在你的浏览器里，由页面直接发给 api.anthropic.com，不经过别的服务器。不勾选的话，关掉标签页就会清除。</p>
+    <p class="err" id="keyErr" role="alert"></p>
+    <div class="row"><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">去 Console 创建密钥</a><span class="grow"></span>
+      <button type="button" class="ghost" id="keyDel" hidden>移除</button><button type="button" class="ghost" id="keyNo">取消</button><button type="submit" class="primary" id="keyOk">保存</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
