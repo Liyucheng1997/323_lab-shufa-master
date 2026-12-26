@@ -2,7 +2,7 @@
 
 在浏览器里看毛笔把字一笔一笔写出来，Claude 做书家。
 
-**打开就能用：<https://liyucheng1997.github.io/moyun-calligraphy-simulator/>**
+**打开就能用：<https://liyucheng1997.github.io/323_lab-shufa-master/>**
 
 <img src="docs/jiangjinjiu.jpg" width="300" alt="今草《将进酒》，墨由浓到枯">
 
